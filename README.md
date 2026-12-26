@@ -4,6 +4,47 @@
 
 YU Mall은 상품 검색, 장바구니, 주문 등 쇼핑몰의 기본 기능에 임베딩 기반 상품 추천과 GPT 기반 패션 챗봇을 결합한 웹 애플리케이션이다.
 
+## 서비스 실행 화면
+
+### 메인 화면
+
+![메인 화면](docs/screenshots/메인화면.png)
+
+### 상품 검색 및 필터링
+
+![상품 탐색](docs/screenshots/Shop_now.png)
+
+### AI 맞춤형 상품 추천
+
+찜 목록, 직업, 날씨 및 상황별 추천 결과를 표시한다.
+
+![AI 맞춤 추천](docs/screenshots/AI1.png)
+
+![날씨 및 상황 기반 추천](docs/screenshots/AI2.png)
+
+### 남성 및 여성 상품 탐색
+
+![남성 상품](docs/screenshots/Men.png)
+
+![여성 상품](docs/screenshots/Women.png)
+
+### AI 챗봇 및 실시간 채팅
+
+![채팅 선택](docs/screenshots/Chat1.png)
+
+![AI 스타일 챗봇](docs/screenshots/Chat2.png)
+
+![실시간 사용자 채팅](docs/screenshots/Chat3.png)
+
+### 마이페이지
+
+![장바구니](docs/screenshots/MyPage1.png)
+
+![회원 정보 관리](docs/screenshots/MyPage2.png)
+
+> 외부 상품 이미지의 저작권 보호를 위해 해당 이미지 파일을 공개 저장소에서 제외하였다.
+> 상품 이미지가 존재하지 않는 경우 공통 대체 이미지(NO IMAGE)를 표시하도록 구현하였다.
+
 ## 1. 개발 배경 및 목적
 
 패션 상품을 선택할 때는 개인의 취향뿐 아니라 직업, 날씨, 착용 상황 등 다양한 조건을 고려해야 한다. 카테고리와 키워드 검색만으로는 이러한 조건을 한 번에 반영하기 어렵다는 점에 착안하였다.
@@ -471,44 +512,3 @@ npm run build
 | 상품 이미지 | 이용 권한이 확보된 이미지 적용 |
 
 실제 결제 및 상용 운영을 전제로 한 서비스는 아니며, 추천 정확도와 운영 환경에서의 안정성은 추가 검증이 필요하다.
-
-## 13. 서비스 실행 화면
-
-### 메인 화면
-
-![메인 화면](docs/screenshots/메인화면.png)
-
-### 상품 검색 및 필터링
-
-![상품 탐색](docs/screenshots/Shop_now.png)
-
-### AI 맞춤형 상품 추천
-
-찜 목록, 직업, 날씨 및 상황별 추천 결과를 표시한다.
-
-![AI 맞춤 추천](docs/screenshots/AI1.png)
-
-![날씨 및 상황 기반 추천](docs/screenshots/AI2.png)
-
-### 남성 및 여성 상품 탐색
-
-![남성 상품](docs/screenshots/Men.png)
-
-![여성 상품](docs/screenshots/Women.png)
-
-### AI 챗봇 및 실시간 채팅
-
-![채팅 선택](docs/screenshots/Chat1.png)
-
-![AI 스타일 챗봇](docs/screenshots/Chat2.png)
-
-![실시간 사용자 채팅](docs/screenshots/Chat3.png)
-
-### 마이페이지
-
-![장바구니](docs/screenshots/MyPage1.png)
-
-![회원 정보 관리](docs/screenshots/MyPage2.png)
-
-> 외부 상품 이미지의 저작권 보호를 위해 해당 이미지 파일을 공개 저장소에서 제외하였다.
-> 상품 이미지가 존재하지 않는 경우 공통 대체 이미지(NO IMAGE)를 표시하도록 구현하였다.
