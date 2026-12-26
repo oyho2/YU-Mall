@@ -24,7 +24,7 @@ export default function Men() {
       .then((res) => {
         const list = res.data.filter(
           (p) =>
-            p.target_gender === "M" && p.image_folder && p.image_filename
+            p.target_gender === "M"
         );
         setProducts(list);
       })

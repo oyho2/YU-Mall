@@ -202,7 +202,7 @@ export default function Shop() {
 
   /* 상품 필터링 */
   const filteredProducts = useMemo(() => {
-    let list = products.filter((p) => p.image_folder && p.image_filename);
+    let list = [...products];
 
     if (selectedCategory !== "all") {
       list = list.filter(

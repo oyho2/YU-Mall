@@ -24,9 +24,7 @@ export default function Women() {
       .then((res) => {
         const list = res.data.filter(
           (p) =>
-            (p.target_gender === "F" || p.target_gender === "W") &&
-            p.image_folder &&
-            p.image_filename
+            p.target_gender === "F" || p.target_gender === "W"
         );
         setProducts(list);
       })

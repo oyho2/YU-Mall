@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="500" viewBox="0 0 400 500">
+
+  <rect width="400" height="500" fill="#f5f5f5"></rect>
+
+  <rect x="160" y="190" width="80" height="65" rx="5" fill="none" stroke="#aaaaaa" stroke-width="2"></rect>
+
+  <circle cx="180" cy="210" r="7" fill="#aaaaaa"></circle>
+
+  <path d="M165 248 L190 225 L205 240 L220 220 L235 248" fill="none" stroke="#aaaaaa" stroke-width="2"></path>
+
+  <text x="200" y="285" text-anchor="middle" font-family="Arial" font-size="16" fill="#999999">NO IMAGE</text>
+</svg>

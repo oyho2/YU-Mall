@@ -3,20 +3,7 @@ import axios from "axios";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { useNavigate, useNavigate as useNav } from "react-router-dom";
 import "../App.css";
-
-/* 이미지 경로 생성 헬퍼 */
-function getImageForProduct(item) {
-  if (!item || !item.image_folder || !item.image_filename)
-    return "https://via.placeholder.com/100";
-  try {
-    return new URL(
-      `../assets/products/${item.image_folder}/${item.image_filename}`,
-      import.meta.url
-    ).href;
-  } catch {
-    return "https://via.placeholder.com/100";
-  }
-}
+import { getImageForProduct } from "../utils/imageLoader";
 
 export default function MyPage() {
   const { user, logout } = useContext(AuthContext);
