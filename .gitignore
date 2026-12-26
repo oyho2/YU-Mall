@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+venv/
+.venv/
+
+# Environment variables
+.env*
+!.env.example
+
+# Sensitive files
+API_KEY.png
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Build outputs
+dist/
+build/
+
+# Logs
+*.log
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Backup archives
+*.zip
+
+# Local project notes
+/*.txt
+
+# Unused root package files
+/package.json
+/package-lock.json
+
+# External image assets (local use only)
+frontend/src/assets/products/
+frontend/src/assets/new_products/
+frontend/src/assets/model1.png
+frontend/src/assets/model2.png
+
+# Local screenshots
+docs/screenshots/

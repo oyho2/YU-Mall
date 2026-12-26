@@ -1,0 +1,103 @@
+import { useEffect, useState } from "react";
+import axios from "axios";
+import "../App.css";
+import { getImageForProduct } from "../utils/imageLoader";
+
+const CATEGORY_MAP = {
+  1: "모자",
+  2: "상의",
+  3: "하의",
+  4: "신발",
+  5: "가방",
+  6: "악세사리",
+};
+
+export default function Men() {
+  const [products, setProducts] = useState([]);
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+
+  // 남성 상품 불러오기 (이미지/이름 100% 매칭)
+  useEffect(() => {
+    axios
+      .get("http://localhost:5000/api/products")
+      .then((res) => {
+        const list = res.data.filter(
+          (p) =>
+            p.target_gender === "M" && p.image_folder && p.image_filename
+        );
+        setProducts(list);
+      })
+      .catch(console.error);
+  }, []);
+
+  //  검색 및 카테고리 필터
+  const filtered = products.filter((p) => {
+    const q = search.toLowerCase();
+    const name = (p.name || "").toLowerCase();
+    const cat = CATEGORY_MAP[p.category_id] || "";
+
+    const matchSearch = name.includes(q) || cat.includes(q);
+    const matchCategory =
+      category === "all" || Number(category) === Number(p.category_id);
+
+    return matchSearch && matchCategory;
+  });
+
+  return (
+    <div className="gender-page">
+      <div className="gender-label">MEN</div>
+      <div className="gender-title">남성</div>
+      <div className="gender-sub">남성(M) 제품만 표시됩니다.</div>
+
+      {/* 검색 */}
+      <input
+        className="gender-search"
+        type="text"
+        placeholder="검색어를 입력하세요"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+      />
+
+      {/* 카테고리 */}
+      <div className="gender-filter-row">
+        <div
+          className={`gender-chip ${category === "all" ? "active" : ""}`}
+          onClick={() => setCategory("all")}
+        >
+          전체
+        </div>
+
+        {Object.entries(CATEGORY_MAP).map(([id, name]) => (
+          <div
+            key={id}
+            className={`gender-chip ${category === id ? "active" : ""}`}
+            onClick={() => setCategory(id)}
+          >
+            {name}
+          </div>
+        ))}
+      </div>
+
+      {/* 상품 목록 */}
+      <div className="gender-grid">
+        {filtered.map((p) => {
+          const src = getImageForProduct(p);
+
+          return (
+            <div key={p.product_id} className="gender-card">
+              <img src={src} alt={p.name} />
+              <div className="gender-name">{p.name}</div>
+              <div className="gender-meta">
+                {CATEGORY_MAP[p.category_id]}
+              </div>
+              <div className="gender-price">
+                {Number(p.price).toLocaleString()}원
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
