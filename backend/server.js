@@ -1,10 +1,12 @@
 // AI 쇼핑 추천 웹 - 백엔드 메인 서버
 
+// .env 파일에 정의된 환경변수 로드
+import "dotenv/config";
+
 import express from "express";
 import http from "http";
 import cors from "cors";
 import { Server } from "socket.io";
-import dotenv from "dotenv";
 
 // 기능별 API 라우터
 import authRoutes from "./routes/auth.js";
@@ -17,8 +19,6 @@ import reviewRoutes from "./routes/reviewRoutes.js";
 import orderRoutes from "./routes/orderRoutes.js";
 
 // 2. 환경변수 및 서버 초기화
-// .env 파일에 정의된 환경변수 로드
-dotenv.config();
 
 // Express 애플리케이션 생성
 const app = express();

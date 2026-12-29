@@ -1,5 +1,5 @@
 import { useContext, useState, useEffect } from "react";
-import axios from "axios";
+import api from "../api/client.js";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { useNavigate, useNavigate as useNav } from "react-router-dom";
 import "../App.css";
@@ -8,13 +8,16 @@ import { getImageForProduct } from "../utils/imageLoader";
 export default function MyPage() {
   const { user, logout } = useContext(AuthContext);
   const navigate = useNavigate();
+  // 선택된 탭 상태 관리
   const [activeTab, setActiveTab] = useState("cart");
 
+  // 로그아웃 및 로그인 페이지 이동
   const handleLogout = () => {
     logout();
     navigate("/login");
   };
 
+  // 비로그인 사용자 접근 안내
   if (!user) {
     return (
       <div className="mypage-login-required">
@@ -26,7 +29,7 @@ export default function MyPage() {
 
   return (
     <div className="mypage-container">
-      {/* 1. 상단 대시보드 */}
+      {/* 회원 정보 대시보드 */}
       <div className="mypage-dashboard">
         <div className="user-profile-info">
           <div className="user-avatar">{user.name[0]}</div>
@@ -38,7 +41,7 @@ export default function MyPage() {
           </div>
         </div>
 
-        {/* DB 값을 직접 출력 */}
+        {/* 회원등급, 포인트 및 쿠폰 정보 출력 */}
         <div className="user-stats">
           <div className="stat-item">
             <span>회원등급</span>
@@ -57,7 +60,7 @@ export default function MyPage() {
         </div>
       </div>
 
-      {/* 2. 탭 메뉴 */}
+      {/* 마이페이지 탭 메뉴 */}
       <div className="mypage-tabs">
         <button
           className={`mypage-tab ${activeTab === "cart" ? "active" : ""}`}
@@ -88,7 +91,7 @@ export default function MyPage() {
         </button>
       </div>
 
-      {/* 3. 탭별 컨텐츠 */}
+      {/* 선택된 탭의 컴포넌트 렌더링 */}
       <div className="mypage-content">
         {activeTab === "cart" && <CartSection user={user} />}
         {activeTab === "wishlist" && <WishlistSection user={user} />}
@@ -99,23 +102,25 @@ export default function MyPage() {
   );
 }
 
-/* 장바구니 섹션 */
+// 장바구니 섹션
 function CartSection({ user }) {
   const [cart, setCart] = useState([]);
   const navigate = useNav();
 
+  // 장바구니 목록 조회
   useEffect(() => {
-    axios
-      .get(`http://localhost:5000/api/cart/list?user_id=${user.id}`)
+    api
+      .get("/api/cart/list")
       .then((res) => setCart(res.data))
       .catch((err) => console.error(err));
   }, [user.id]);
 
+  // 장바구니 상품 삭제 및 목록 갱신
   const handleRemoveCart = async (cart_id) => {
     if (!window.confirm("삭제하시겠습니까?")) return;
 
     try {
-      await axios.delete("http://localhost:5000/api/cart/remove", {
+      await api.delete("/api/cart/remove", {
         data: { cart_id },
       });
       setCart((prev) => prev.filter((item) => item.cart_id !== cart_id));
@@ -130,20 +135,19 @@ function CartSection({ user }) {
     if (!window.confirm("장바구니 전체 상품을 주문하시겠습니까?")) return;
 
     try {
+      // 주문 상품별 수량 및 금액 구성
       const items = cart.map((item) => ({
         product_id: item.product_id,
         quantity: item.quantity,
         total_price: item.quantity * item.price,
       }));
 
-      await axios.post("http://localhost:5000/api/orders/new-cart", {
-        user_id: user.id,
+      await api.post("/api/orders/new-cart", {
         items,
       });
 
       alert("장바구니 상품 전체 주문 완료!");
       setCart([]);
-
     } catch (err) {
       console.error(err);
       alert("전체 주문 실패");
@@ -153,6 +157,7 @@ function CartSection({ user }) {
   if (cart.length === 0)
     return <div className="empty-state">장바구니가 비었습니다.</div>;
 
+  // 장바구니 전체 상품 금액 계산
   const totalPrice = cart.reduce(
     (sum, item) => sum + item.price * item.quantity,
     0
@@ -162,6 +167,7 @@ function CartSection({ user }) {
     <div className="mypage-section">
       <h3 className="section-title">장바구니 ({cart.length})</h3>
 
+      {/* 장바구니 상품 목록 */}
       <div className="cart-list">
         {cart.map((item) => (
           <div key={item.cart_id} className="cart-item">
@@ -193,6 +199,7 @@ function CartSection({ user }) {
         ))}
       </div>
 
+      {/* 결제 예정 금액 및 주문 버튼 */}
       <div className="cart-summary">
         <div className="summary-row">
           <span>총 상품금액</span>
@@ -219,20 +226,22 @@ function CartSection({ user }) {
   );
 }
 
-/* 찜한 상품 섹션 */
+// 찜한 상품 섹션
 function WishlistSection({ user }) {
   const [wishlist, setWishlist] = useState([]);
 
+  // 찜한 상품 목록 조회
   useEffect(() => {
-    axios
-      .get(`http://localhost:5000/api/wishlist/list?user_id=${user.id}`)
+    api
+      .get("/api/wishlist/list")
       .then((res) => setWishlist(res.data))
       .catch((err) => console.error(err));
   }, [user.id]);
 
+  // 찜한 상품 삭제 및 목록 갱신
   const handleRemoveWish = async (wish_id) => {
     try {
-      await axios.delete("http://localhost:5000/api/wishlist/remove", {
+      await api.delete("/api/wishlist/remove", {
         data: { wish_id },
       });
       setWishlist((prev) => prev.filter((item) => item.wish_id !== wish_id));
@@ -248,6 +257,7 @@ function WishlistSection({ user }) {
     <div className="mypage-section">
       <h3 className="section-title">찜한 상품 ({wishlist.length})</h3>
 
+      {/* 찜한 상품 목록 */}
       <div className="wish-grid">
         {wishlist.map((item) => (
           <div key={item.wish_id} className="wish-card">
@@ -272,23 +282,25 @@ function WishlistSection({ user }) {
   );
 }
 
-/* 주문 내역 섹션 */
+// 주문 내역 섹션
 function OrderSection({ user }) {
   const [orders, setOrders] = useState([]);
 
+  // 주문 내역 조회
   useEffect(() => {
     if (!user) return;
 
-    axios
-      .get(`http://localhost:5000/api/orders/list?user_id=${user.id}`)
+    api
+      .get("/api/orders/list")
       .then((res) => setOrders(res.data))
       .catch((err) => console.error("주문 내역 오류:", err));
-  }, [user]);
+  }, [user.id]);
 
   return (
     <div className="mypage-section">
       <h3 className="section-title">주문 내역</h3>
 
+      {/* 주문 내역 출력 */}
       {orders.length === 0 ? (
         <div className="empty-state">아직 주문 내역이 없습니다.</div>
       ) : (
@@ -332,38 +344,40 @@ function OrderSection({ user }) {
   );
 }
 
-/* 내 정보  */
+// 회원 정보 관리 섹션
 function ProfileSection({ user }) {
   const [userInfo, setUserInfo] = useState(null);
   const [job, setJob] = useState("");
   const [address, setAddress] = useState("");
 
+  // 회원 정보 및 배송지 조회
   useEffect(() => {
-    axios
-      .get(`http://localhost:5000/api/auth/me?user_id=${user.id}`)
+    api
+      .get("/api/auth/me")
       .then((res) => {
         setUserInfo(res.data);
         setJob(res.data.job || "");
-      });
+      })
+      .catch((err) => console.error("내 정보 조회 실패:", err));
 
-    axios
-      .get(`http://localhost:5000/api/auth/address?user_id=${user.id}`)
+    api
+      .get("/api/auth/address")
       .then((res) => {
         if (res.data.success) {
-          setAddress(res.data.address.line1 || "");
+          setAddress(res.data.address?.line1 || "");
         }
-      });
+      })
+      .catch((err) => console.error("주소 조회 실패:", err));
   }, [user.id]);
 
+  // 직업 및 배송지 정보 수정
   const handleSave = async () => {
     try {
-      await axios.post("http://localhost:5000/api/auth/update-job", {
-        user_id: user.id,
+      await api.post("/api/auth/update-job", {
         job,
       });
 
-      await axios.post("http://localhost:5000/api/auth/update-address", {
-        user_id: user.id,
+      await api.post("/api/auth/update-address", {
         line1: address,
         city: null,
         province: null,
@@ -371,7 +385,8 @@ function ProfileSection({ user }) {
       });
 
       alert("수정되었습니다.");
-    } catch {
+    } catch (err) {
+      console.error("내 정보 수정 실패:", err);
       alert("수정 실패");
     }
   };
@@ -382,6 +397,7 @@ function ProfileSection({ user }) {
     <div className="mypage-section">
       <h3 className="section-title">내 정보 관리</h3>
 
+      {/* 회원 정보 조회 및 수정 폼 */}
       <form className="mypage-form">
         <div className="form-group">
           <label>이름</label>
@@ -395,13 +411,13 @@ function ProfileSection({ user }) {
 
         <div className="form-group">
           <label>직업 (AI 추천용)</label>
-            <select value={job} onChange={(e) => setJob(e.target.value)}>
-              <option value="STUDENT">학생</option>
-              <option value="OFFICE">회사원 / 직장인</option>
-              <option value="PARTTIME">알바 / 파트타임</option>
-              <option value="UNEMPLOYED">취업 준비생</option>
-              <option value="OTHER">기타 / 프리랜서 / 서비스직</option>
-            </select>
+          <select value={job} onChange={(e) => setJob(e.target.value)}>
+            <option value="STUDENT">학생</option>
+            <option value="OFFICE">회사원 / 직장인</option>
+            <option value="PARTTIME">알바 / 파트타임</option>
+            <option value="UNEMPLOYED">취업 준비생</option>
+            <option value="OTHER">기타 / 프리랜서 / 서비스직</option>
+          </select>
         </div>
 
         <div className="form-group">

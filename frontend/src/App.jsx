@@ -1,8 +1,8 @@
-import { useState, useContext } from "react";                        // React 상태 관리, AuthContext 사용
-import "./App.css";                                                  // 전체 스타일 담당
-import { Routes, Route, Link, useNavigate } from "react-router-dom"; // 라우팅
+import { useState, useContext } from "react";
+import "./App.css";
+import { Routes, Route, Link, useNavigate } from "react-router-dom";
 
-// 페이지 컴포넌트 import
+// 페이지 컴포넌트
 import Shop from "./pages/shop.jsx";
 import New from "./pages/new.jsx";
 import Men from "./pages/men.jsx";
@@ -14,10 +14,10 @@ import MyPage from "./pages/mypage.jsx";
 import Detail from "./pages/detail.jsx";
 import Order from "./pages/order.jsx";
 
-// 인증 Context 불러오기
+// 인증 Context
 import AuthProvider, { AuthContext } from "./context/AuthContext.jsx";
 
-// 로컬 모델 이미지가 존재하는 경우에만 불러오기
+// 로컬 모델 이미지 로드
 const modelImages = import.meta.glob("./assets/model*.png", {
   eager: true,
   query: "?url",
@@ -27,7 +27,7 @@ const modelImages = import.meta.glob("./assets/model*.png", {
 const modelImg = modelImages["./assets/model2.png"] || null;
 
 export default function App() {
-  // 전체 앱을 AuthProvider로 감싸서 로그인 상태를 전역에서 사용
+  // 전역 인증 상태 제공
   return (
     <AuthProvider>
       <MainApp />
@@ -35,39 +35,53 @@ export default function App() {
   );
 }
 
+// 메인 애플리케이션 컴포넌트
 function MainApp() {
-  const [active, setActive] = useState(false);           // 랜딩 화면 제어용 상태
-  const { user, logout } = useContext(AuthContext);      // 로그인 정보와 로그아웃 함수
-  const navigate = useNavigate();                        // 페이지 이동용 훅
+  // 랜딩 화면 상태 관리
+  const [active, setActive] = useState(
+    () => sessionStorage.getItem("landingShown") === "true"
+  );
 
+  const { user, logout } = useContext(AuthContext);
+  const navigate = useNavigate();
+
+  // 로그아웃 및 홈 화면 이동
   const handleLogout = () => {
-    logout();                                            // 로그아웃 처리
-    navigate("/");                                       // 홈으로 이동
+    logout();
+    navigate("/");
   };
 
   return (
-    <div className="app-container" onClick={() => setActive(true)}>
-      {/* 첫 화면 랜딩 페이지 */}
+    <div
+      className="app-container"
+      onClick={() => {
+        setActive(true);
+        sessionStorage.setItem("landingShown", "true");
+      }}
+    >
+      {/* 랜딩 화면 */}
       <div className={`landing ${active ? "fade-out" : ""}`}>
         <h1>YU STUDIO</h1>
         <p>대학생을 위한 트렌디 쇼핑몰</p>
       </div>
 
-      {/* 메인 UI */}
+      {/* 메인 화면 */}
       <div className={`main ${active ? "active" : ""}`}>
         <header>
           <h2>
-            <Link to="/" className="logo-link">YU Mall</Link>
+            <Link to="/" className="logo-link">
+              YU Mall
+            </Link>
           </h2>
 
-          {/* 네비게이션 메뉴 */}
+          {/* 내비게이션 메뉴 */}
           <nav>
             <Link to="/new">AI</Link>
             <Link to="/men">Men</Link>
             <Link to="/women">Women</Link>
             <Link to="/chat">Chat</Link>
 
-            {/* 로그인 상태에 따라 버튼 변경 */}
+            {/* 로그인 상태에 따른 메뉴 표시 */}
             {user ? (
               <Link to="/mypage">My Page</Link>
             ) : (
@@ -76,7 +90,7 @@ function MainApp() {
           </nav>
         </header>
 
-        {/* 페이지 라우팅 */}
+        {/* 페이지별 라우팅 */}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shop" element={<Shop />} />
@@ -101,7 +115,7 @@ function MainApp() {
 function Home() {
   return (
     <section className="hero">
-      {/* 왼쪽 텍스트 영역 */}
+      {/* 메인 소개 문구 */}
       <div className="hero-text">
         <h1>Minimal & Modern Look</h1>
         <p>
@@ -109,13 +123,13 @@ function Home() {
           깔끔한 라인과 자연스러운 컬러로 당신의 하루를 완성합니다.
         </p>
 
-        {/* Shop Now 페이지로 이동 */}
+        {/* 상품 목록 페이지 이동 */}
         <Link to="/shop">
           <button>Shop Now</button>
         </Link>
       </div>
 
-      {/* 로컬 모델 이미지가 존재하는 경우에만 표시 */}
+      {/* 모델 이미지가 존재하는 경우에만 표시 */}
       {modelImg && (
         <div className="hero-image">
           <img src={modelImg} alt="YU Mall 패션 모델" />

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import "../App.css";
 import { getImageForProduct } from "../utils/imageLoader";
 
+// 카테고리 ID 및 이름 매핑
 const CATEGORY_MAP = {
   1: "모자",
   2: "상의",
@@ -13,25 +15,27 @@ const CATEGORY_MAP = {
 };
 
 export default function Men() {
+  const navigate = useNavigate();
+
+  // 상품 목록, 검색어 및 카테고리 상태 관리
   const [products, setProducts] = useState([]);
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
 
-  // 남성 상품 불러오기 (이미지/이름 100% 매칭)
+  // 전체 상품 조회 및 남성 상품 필터링
   useEffect(() => {
     axios
       .get("http://localhost:5000/api/products")
       .then((res) => {
         const list = res.data.filter(
-          (p) =>
-            p.target_gender === "M"
+          (p) => p.target_gender === "M"
         );
         setProducts(list);
       })
       .catch(console.error);
   }, []);
 
-  //  검색 및 카테고리 필터
+  // 검색어 및 카테고리 필터링
   const filtered = products.filter((p) => {
     const q = search.toLowerCase();
     const name = (p.name || "").toLowerCase();
@@ -50,7 +54,7 @@ export default function Men() {
       <div className="gender-title">남성</div>
       <div className="gender-sub">남성(M) 제품만 표시됩니다.</div>
 
-      {/* 검색 */}
+      {/* 상품 검색 영역 */}
       <input
         className="gender-search"
         type="text"
@@ -59,7 +63,7 @@ export default function Men() {
         onChange={(e) => setSearch(e.target.value)}
       />
 
-      {/* 카테고리 */}
+      {/* 카테고리 선택 영역 */}
       <div className="gender-filter-row">
         <div
           className={`gender-chip ${category === "all" ? "active" : ""}`}
@@ -79,13 +83,18 @@ export default function Men() {
         ))}
       </div>
 
-      {/* 상품 목록 */}
+      {/* 필터링된 상품 목록 출력 */}
       <div className="gender-grid">
         {filtered.map((p) => {
           const src = getImageForProduct(p);
 
           return (
-            <div key={p.product_id} className="gender-card">
+            <div
+              key={p.product_id}
+              className="gender-card"
+              onClick={() => navigate(`/detail/${p.product_id}`)}
+              style={{ cursor: "pointer" }}
+            >
               <img src={src} alt={p.name} />
               <div className="gender-name">{p.name}</div>
               <div className="gender-meta">

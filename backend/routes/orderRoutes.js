@@ -1,19 +1,25 @@
-// backend/routes/orderRoutes.js
+// 상품 주문 및 주문 내역 관리 API 라우터
+// 장바구니 전체 주문, 개별 상품 주문, 회원별 주문 내역 조회 처리
+
 import express from "express";
 import db from "../db.js";
+import authMiddleware from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-/* 장바구니 전체 주문 + 장바구니 비우기 */
-router.post("/new-cart", async (req, res) => {
+// 인증된 회원의 장바구니 전체 주문 API
+router.post("/new-cart", authMiddleware, async (req, res) => {
   try {
-    const { user_id, items } = req.body;
+    // JWT 인증을 통해 검증된 회원 ID 추출
+    const user_id = req.user.user_id;
+    const { items } = req.body;
 
+    // 필수 주문 정보 검증
     if (!user_id || !items || items.length === 0) {
       return res.status(400).json({ error: "잘못된 요청" });
     }
 
-    // 1) 주문 저장
+    // 장바구니 상품별 주문 정보 저장
     for (const item of items) {
       await db.execute(
         `INSERT INTO orders 
@@ -23,7 +29,7 @@ router.post("/new-cart", async (req, res) => {
       );
     }
 
-    // 2) 장바구니 비우기
+    // 주문 정보 저장 완료 후 회원의 장바구니 비우기
     await db.execute(
       `DELETE FROM cart WHERE user_id = ?`,
       [user_id]
@@ -36,7 +42,7 @@ router.post("/new-cart", async (req, res) => {
   }
 });
 
-/* 개별 상품 주문 */
+// 개별 상품 주문 API
 router.post("/new", async (req, res) => {
   try {
     const {
@@ -49,10 +55,13 @@ router.post("/new", async (req, res) => {
       request_message,
     } = req.body;
 
+    // 필수 주문 정보 검증
     if (!user_id || !product_id || !quantity || !total_price) {
       return res.status(400).json({ error: "필수 값 누락" });
     }
 
+    // 상품 주문 정보 및 배송·결제 관련 정보 저장
+    // 선택 입력값이 없는 경우 NULL로 저장
     const [result] = await db.execute(
       `INSERT INTO orders 
        (user_id, product_id, quantity, total_price, address, payment_method, request_message)
@@ -68,6 +77,7 @@ router.post("/new", async (req, res) => {
       ]
     );
 
+    // 주문 성공 여부 및 생성된 주문 ID 반환
     return res.json({ success: true, order_id: result.insertId });
   } catch (err) {
     console.error("주문 생성 오류:", err);
@@ -75,11 +85,13 @@ router.post("/new", async (req, res) => {
   }
 });
 
-/* 주문 목록 조회 */
-router.get("/list", async (req, res) => {
+// 인증된 회원의 주문 내역 조회 API
+router.get("/list", authMiddleware, async (req, res) => {
   try {
-    const { user_id } = req.query;
+    const user_id = req.user.user_id;
 
+    // orders와 products 테이블을 JOIN하여 주문 및 상품 정보 조회
+    // 인증된 회원의 주문 내역만 최신 주문순으로 정렬
     const [rows] = await db.execute(
       `SELECT o.*, p.name, p.image_folder, p.image_filename
        FROM orders o

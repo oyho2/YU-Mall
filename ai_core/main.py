@@ -1,52 +1,106 @@
-import os                       #운영체제 기능 사용 (환경변수, 경로, 파일)
-import json                     # JSON 형식 데이터 처리
-import random                   # 랜덤 값 생성 (추천, 샘플링 등에 사용)
-from datetime import datetime   # 날짜/ 시간 처리
+# 표준 라이브러리
+import os                       # 환경변수 접근
+import json                     # JSON 데이터 처리
+import random                   # 추천 점수 무작위 가중치 생성
+from datetime import datetime   # 날짜 및 요일 처리
 
-import numpy as np              # 벡터/행렬 계산(임베딩 연산 등)에서 핵심
-import pymysql                  # MySQL DB와 연동
-import requests                 # 외부 API 호출(날씨 API 등)
+# 외부 라이브러리
+import numpy as np              # 임베딩 벡터 및 행렬 연산
+import pymysql                  # MySQL 데이터베이스 연동
+import requests                 # 외부 날씨 API 호출
+from dotenv import load_dotenv  # 환경변수 로드
 
-from dotenv import load_dotenv # .env 파일에서 환경변수 불러오기
-from fastapi import FastAPI, HTTPException    # API 서버 프레임워크
-from fastapi.middleware.cors import CORSMiddleware #CORS 문제 해결 (React <-> FastAPI 통신 가능)
-from openai import OpenAI      # GPT 임베딩 생성하는 OpenAI API 클라이언트
-from pydantic import BaseModel # 요청/응답 데이터 구조 정의
-from sklearn.metrics.pairwise import cosine_similarity # 벡터 간 유사도 계산 (추천 알고리즘 핵심)
-from routes.review_embedding import router as review_embedding_router # 리뷰 -> GPT 임베딩 생성/저장/추천 기능 담당하는 라우터 모듈
+# FastAPI 관련 모듈
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
 
+# OpenAI 클라이언트 및 API 예외 유형
+from openai import (
+    OpenAI,
+    APIConnectionError,
+    APITimeoutError,
+    RateLimitError,
+    APIError
+)
+
+# 요청 모델 정의 및 입력값 검증
+from pydantic import BaseModel, Field
+# 추천 모드의 허용 문자열 제한
+from typing import Literal
+from sklearn.metrics.pairwise import cosine_similarity  # 추천 조건과 상품 벡터 간 코사인 유사도 계산
+from routes.review_embedding import router as review_embedding_router  # 리뷰 임베딩 생성 및 저장 API 라우터
+
+# 접근 순서를 유지하는 캐시 자료구조
 from collections import OrderedDict
+# 동시 요청 시 공유 캐시 접근 제어
 from threading import Lock
 
-# .env 로드
+# 환경변수 로드
 load_dotenv()
 
-# FastAPI 앱(서버) 객체 생성 -> 엔드포인터(라우터) 등록 후 서버 실행
+# FastAPI 애플리케이션 초기화
 app = FastAPI()
 
-# React(5173) ↔ FastAPI(8000) 통신 시 발생하는 CORS 문제를 해결하는 설정.
+# React 개발 서버에서 FastAPI로 교차 출처 요청 허용
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173"
+    ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-# 라우터 등록
+# 리뷰 임베딩 API 라우터 등록
 app.include_router(review_embedding_router)
 
-# OpenAI 클라이언트 초기화
+# 환경변수를 기반으로 OpenAI API 클라이언트 초기화
 client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
-# 상품 임베딩 캐시 설정
+# 임베딩 모델 및 상품 캐시 최대 크기 설정
 EMBEDDING_MODEL = "text-embedding-3-small"
 CACHE_MAX_SIZE = 1000
 
+# 상품 임베딩 캐시 및 동시 접근 보호용 잠금
 product_embedding_cache = OrderedDict()
 product_cache_lock = Lock()
 
-# MySQL 데이터베이스 연결
+# OpenAI 임베딩 요청 및 오류 유형별 HTTP 응답 처리
+def create_embeddings(texts):
+    try:
+        return client.embeddings.create(
+            model=EMBEDDING_MODEL,
+            input=texts,
+            timeout=15.0
+        )
+
+    except APITimeoutError:
+        raise HTTPException(
+            status_code=504,
+            detail="AI 추천 응답 시간이 초과되었습니다."
+        )
+
+    except APIConnectionError:
+        raise HTTPException(
+            status_code=503,
+            detail="AI 서비스에 연결할 수 없습니다."
+        )
+
+    except RateLimitError:
+        raise HTTPException(
+            status_code=503,
+            detail="현재 AI 서비스를 이용하기 어렵습니다."
+        )
+
+    except APIError:
+        raise HTTPException(
+            status_code=502,
+            detail="AI 추천 처리 중 오류가 발생했습니다."
+        )
+
+# 환경변수를 기반으로 MySQL 데이터베이스 연결
 def get_conn():
     return pymysql.connect(
         host=os.getenv("MYSQL_HOST", "localhost"),
@@ -57,13 +111,22 @@ def get_conn():
         cursorclass=pymysql.cursors.DictCursor,
     )
 
-# 요청 Body
+# 추천 요청 데이터 모델 및 입력값 검증
 class NewRequest(BaseModel):
-    user_id: int
-    mode: str = "NEW_GENERAL"
-    limit: int = 10
+    user_id: int = Field(..., ge=0)
 
-# Helper Functions
+    mode: Literal[
+        "NEW_GENERAL",
+        "USER_BASED",
+        "WORK",
+        "WEATHER_ONLY",
+        "DATE",
+        "REVIEW"
+    ] = "NEW_GENERAL"
+
+    limit: int = Field(default=10, ge=1, le=50)
+
+# 사용자 ID를 기반으로 성별 및 직업 정보 조회
 def get_user_profile(uid: int):
     conn = get_conn()
     try:
@@ -76,7 +139,7 @@ def get_user_profile(uid: int):
     finally:
         conn.close()
 
-# 찜 기반 태그 + 카테고리
+# 찜 목록에서 선호 태그와 카테고리 추출
 def get_wishlist_profile(user_id: int):
     if not user_id:
         return "", []
@@ -107,7 +170,7 @@ def get_wishlist_profile(user_id: int):
     return " ".join(tags), list(cats)
 
 
-# 실시간 날씨 정보 조회
+# OpenWeather API를 통한 실시간 날씨 정보 조회
 def get_current_weather():
     api_key = os.getenv("OPENWEATHER_API_KEY")
     city = os.getenv("OPENWEATHER_CITY", "Daegu")
@@ -133,7 +196,7 @@ def get_current_weather():
         response.raise_for_status()
         data = response.json()
 
-        # 필수 날씨 데이터 확인
+        # 응답에 필수 날씨 필드가 존재하는지 확인
         data["main"]["temp"]
         data["weather"][0]["main"]
         data["weather"][0]["description"]
@@ -147,7 +210,7 @@ def get_current_weather():
             detail="날씨 정보를 불러오지 못했습니다."
         )
 
-# 날씨 태그 함수
+# 기온 및 기상 상태를 의류 추천 키워드로 변환
 def weather_to_tags(w):
     temp = w["main"].get("temp", 15)
     cond = w["weather"][0].get("main", "")
@@ -175,7 +238,7 @@ def weather_to_tags(w):
 
     return " ".join(list(set(tags)))
 
-# 상황 태그
+# 날짜 및 요일을 기반으로 상황별 추천 키워드 생성
 def date_to_tags():
     today = datetime.now()
     m, d = today.month, today.day
@@ -189,17 +252,17 @@ def date_to_tags():
     if m == 2 and d == 14:
         tags += ["발렌타인 데이트 룩"]
 
-    if wd in [3,4]:  # 목, 금
+    if wd in [3,4]:  # 목요일 및 금요일
         tags += ["주말 데이트룩", "결혼식"]
     else:
-        # tags += ["데일리 편한룩"]
-        # 그냥 데이트 or 결혼식 룩으로 지정
+
+
         tags += ["데이트룩", "결혼식", "포멀", "세미포멀", "깔끔한"]
 
 
     return " ".join(list(set(tags)))
 
-# 공통 상품 조회 (성별 + 선택적 카테고리 필터)
+# 활성 상품 조회 및 성별·선택적 카테고리 필터 적용
 def fetch_products(gender_filter, cat_filter=None, limit=300):
     conn = get_conn()
     rows = []
@@ -225,9 +288,10 @@ def fetch_products(gender_filter, cat_filter=None, limit=300):
                   AND image_filename IS NOT NULL
                   AND target_gender IN ({gf})
                   {cat_sql}
-                LIMIT {limit}
+                LIMIT %s
             """
 
+            params.append(limit)
             cur.execute(sql, tuple(params))
             rows = list(cur.fetchall())
 
@@ -242,18 +306,19 @@ def fetch_products(gender_filter, cat_filter=None, limit=300):
 
     return rows
 
-# 상품 임베딩 조회 및 캐싱
+# 상품 텍스트 임베딩 생성 및 LRU 캐시 관리
 def get_product_embeddings(products):
     texts = [
         f"{p['name']} {p['tags_str']} {p['target_gender']}"
         for p in products
     ]
 
+    # 공유 캐시 접근 중 다른 요청의 동시 변경 방지
     with product_cache_lock:
-        # 중복 상품 텍스트 제거
+        # 동일한 상품 텍스트의 중복 임베딩 요청 방지
         unique_texts = list(dict.fromkeys(texts))
 
-        # 캐시에 없는 상품만 추출
+        # 캐시 미등록 텍스트만 추출
         missing = [
             text for text in unique_texts
             if text not in product_embedding_cache
@@ -261,12 +326,9 @@ def get_product_embeddings(products):
 
         cache_hits = len(unique_texts) - len(missing)
 
-        # 신규 상품 임베딩 생성
+        # 캐시에 없는 상품 텍스트의 임베딩 일괄 생성
         if missing:
-            response = client.embeddings.create(
-                model=EMBEDDING_MODEL,
-                input=missing
-            )
+            response = create_embeddings(missing)
 
             for item in response.data:
                 text = missing[item.index]
@@ -275,14 +337,15 @@ def get_product_embeddings(products):
                     item.embedding
                 )
 
-        # 기존 상품 순서대로 벡터 구성
+        # 입력 상품 순서에 맞춰 임베딩 벡터 구성
         vectors = []
 
+        # 캐시 접근 순서를 갱신하여 최근 사용 항목 유지
         for text in texts:
             vectors.append(product_embedding_cache[text])
             product_embedding_cache.move_to_end(text)
 
-        # 최대 저장 개수 초과 시 오래된 캐시 제거
+        # 최대 캐시 크기 초과 시 가장 오래 사용하지 않은 항목 제거
         while len(product_embedding_cache) > CACHE_MAX_SIZE:
             product_embedding_cache.popitem(last=False)
 
@@ -295,28 +358,25 @@ def get_product_embeddings(products):
 
     return np.array(vectors)
 
-# 공통 임베딩 + 필터링 + 정렬 함수
+# 임베딩 유사도 기반 상품 필터링 및 추천 순위 결정
 def embedding_rank(query, products, threshold, limit, per_cat_limit=None):
     if not products:
         return []
 
-    # 추천 조건 임베딩 생성
-    query_embedding = client.embeddings.create(
-        model=EMBEDDING_MODEL,
-        input=[query]
-    )
+    # 추천 조건을 임베딩 벡터로 변환
+    query_embedding = create_embeddings([query])
 
     qv = np.array(
         query_embedding.data[0].embedding
     ).reshape(1, -1)
 
-    # 상품 임베딩 캐시 활용
+    # 캐시를 활용하여 상품 임베딩 벡터 조회
     p_vecs = get_product_embeddings(products)
 
-    # 코사인 유사도 계산
+    # 추천 조건과 상품 벡터 간 코사인 유사도 계산
     sim = cosine_similarity(qv, p_vecs)[0]
 
-    # 1차: threshold 적용
+    # 유사도 임계값 적용 및 추천 순위에 소량의 무작위 값 반영
     ranked = []
     for idx, item in enumerate(products):
         s = float(sim[idx])
@@ -324,7 +384,7 @@ def embedding_rank(query, products, threshold, limit, per_cat_limit=None):
             noise = random.uniform(0, 0.03)
             ranked.append((s + noise, item))
 
-    # 2차: threshold로 다 잘려서 아무것도 없으면, 그냥 유사도 상위부터 limit 만큼 사용
+    # 임계값을 충족하는 상품이 없으면 유사도 상위 상품으로 대체
     if not ranked:
         ranked = [
             (float(sim[idx]), products[idx])
@@ -334,6 +394,7 @@ def embedding_rank(query, products, threshold, limit, per_cat_limit=None):
     else:
         ranked.sort(key=lambda x: x[0], reverse=True)
 
+    # 카테고리별 상한 및 전체 추천 수량 적용
     final = []
     cat_count = {}
 
@@ -352,26 +413,26 @@ def embedding_rank(query, products, threshold, limit, per_cat_limit=None):
 
     return final
 
-# 1. 찜 기반 추천 함수
+# 1. 찜 목록 기반 개인화 추천
 def recommend_user_based(user_id, gender_filter, limit):
     wishlist_tags, wishlist_cats = get_wishlist_profile(user_id)
 
-    # 찜이 없으면 fallback
+    # 찜 태그가 없으면 기본 데일리룩 키워드 사용
     if not wishlist_tags:
         query = "캐주얼 데일리룩 심플"
         products = fetch_products(gender_filter)
         return embedding_rank(query, products, 0.40, limit)
 
-    # 찜 기반
+    # 찜 목록에서 추출한 태그를 추천 조건으로 사용
     query = wishlist_tags
 
     products = fetch_products(
         gender_filter,
-        cat_filter=wishlist_cats,     # 찜 카테고리만
+        cat_filter=wishlist_cats,  # 찜 목록에 포함된 카테고리로 조회 범위 제한
         limit = 300
     )
 
-    # 찜 카테고리가 1개 → 몰빵
+    # 찜 카테고리 수에 따라 카테고리별 추천 상한 설정
     if len(wishlist_cats) == 1:
         per_cat_limit = limit
     else:
@@ -385,14 +446,14 @@ def recommend_user_based(user_id, gender_filter, limit):
         per_cat_limit=per_cat_limit
     )
 
-# 2. 직업 기반 추천 함수
+# 2. 직업 기반 추천
 def recommend_work(user, gender_filter, limit):
 
-    # 유저 직업 없으면 "기타"
-    # DB에 저장된 직업 코드 조회
+    # 직업 정보가 없으면 기본 직업 코드 사용
+
     job = (user.get("job") or "OTHER") if user else "OTHER"
 
-    # 직업 코드별 추천 키워드 정의
+    # 직업 코드별 의류 추천 키워드 정의
     JOB_QUERIES = {
         "STUDENT": "학생 데일리룩 편한 옷 심플 캐주얼 캠퍼스룩",
         "OFFICE": "직장인 오피스룩 포멀 단정 깔끔 세련된 출근룩",
@@ -401,17 +462,17 @@ def recommend_work(user, gender_filter, limit):
         "OTHER": "트렌디한 데일리룩 캐주얼 심플한 스타일"
     }
 
-    # 직업에 해당하는 추천 키워드 선택
+    # 사용자 직업에 대응하는 추천 키워드 선택
     query = JOB_QUERIES.get(job, JOB_QUERIES["OTHER"])
 
-    # 상품 불러오기
+    # 성별 조건에 맞는 상품 조회
     products = fetch_products(gender_filter)
 
-    # GPT 임베딩 기반 추천
+    # 임베딩 유사도 기반 상품 추천
     return embedding_rank(query, products, 0.40, limit)
 
 
-# 3. 날씨 기반 추천 함수
+# 3. 실시간 날씨 기반 추천
 def recommend_weather(gender_filter, limit):
     w = get_current_weather()
     query = weather_to_tags(w)
@@ -419,16 +480,16 @@ def recommend_weather(gender_filter, limit):
     products = fetch_products(gender_filter)
     return embedding_rank(query, products, 0.35, limit)
 
-# 4. 상황 기반 추천 함수
+# 4. 날짜 및 상황 기반 추천
 def recommend_date(gender_filter, limit):
     query = date_to_tags()
 
     products = fetch_products(gender_filter)
     return embedding_rank(query, products, 0.40, limit)
 
-# 5. 리뷰 기반 추천 함수
+# 5. 전체 최신 리뷰 기반 추천
 def recommend_review_based(user_id, gender_filter, limit):
-    # 1) 최신 리뷰 20개 embedding 불러오기
+    # 임베딩이 저장된 전체 최신 리뷰 최대 20개 조회
     conn = get_conn()
     try:
         cur = conn.cursor()
@@ -456,20 +517,21 @@ def recommend_review_based(user_id, gender_filter, limit):
     if not rv_vecs:
         return []
 
-    # 리뷰 임베딩 평균
+    # 리뷰 임베딩의 평균 벡터 계산
     rv_vec_mean = np.mean(rv_vecs, axis=0)
 
-    # 2) 상품을 성별 필터로 무조건 제한 
+    # 사용자 성별 조건에 맞는 상품 조회
     products = fetch_products(gender_filter)
     if not products:
         return []
-    
-    # 상품 임베딩 캐시 활용
+
+    # 캐시를 활용하여 상품 임베딩 벡터 조회
     p_vecs = get_product_embeddings(products)
 
-    # 리뷰 평균 임베딩
+    # 평균 리뷰 벡터를 유사도 계산용 2차원 배열로 변환
     qv = rv_vec_mean.reshape(1, -1)
 
+    # 평균 리뷰 벡터와 상품 벡터 간 코사인 유사도 계산
     sim = cosine_similarity(qv, p_vecs)[0]
 
     ranked = sorted(
@@ -479,19 +541,19 @@ def recommend_review_based(user_id, gender_filter, limit):
     )
 
     final = []
-    TH = 0.05   # 낮추기
+    TH = 0.05  # 리뷰 기반 추천 유사도 임계값
 
-    # 1차: threshold 기준
+    # 성별 조건 및 유사도 임계값을 충족하는 상품 우선 선택
     for score, item in ranked:
         if item["target_gender"] not in gender_filter:
-            continue   # 여자 옷 차단 핵심
+            continue  # 성별 조건에 맞지 않는 상품 제외
         if score < TH:
             continue
         final.append(item)
         if len(final) >= limit:
             return final
 
-    # 2차: 부족하면 gender만 맞는 상품 상위로 채우기
+    # 추천 수량이 부족하면 성별 조건을 충족하는 상위 상품으로 보완
     for score, item in ranked:
         if item["target_gender"] not in gender_filter:
             continue
@@ -503,13 +565,13 @@ def recommend_review_based(user_id, gender_filter, limit):
 
     return final
 
-# 최종 라우터
+# 추천 모드별 처리 API
 @app.post("/api/recommend/new-ai")
 def recommend_new_ai(req: NewRequest):
 
     user = get_user_profile(req.user_id)
 
-    # 성별 필터
+    # 사용자 성별 정보에 따른 상품 조회 범위 설정
     gender_filter = ["M","F","W"]
     if user:
         g = (user.get("gender") or "").upper()
@@ -518,31 +580,31 @@ def recommend_new_ai(req: NewRequest):
         elif g in ["F","W"]:
             gender_filter = ["F","W"]
 
-    # 모드별 추천 처리
-    if req.mode == "USER_BASED":                                            # 마이페이지
+    # 요청 모드에 대응하는 추천 함수 호출
+    if req.mode == "USER_BASED":  # 찜 기반 추천
         return recommend_user_based(req.user_id, gender_filter, req.limit)
-    elif req.mode == "WORK":                                                # 직업
+    elif req.mode == "WORK":  # 직업 기반 추천
         return recommend_work(user, gender_filter, req.limit)
-    elif req.mode == "WEATHER_ONLY":                                        # 날씨
+    elif req.mode == "WEATHER_ONLY":  # 날씨 기반 추천
         return recommend_weather(gender_filter, req.limit)
-    elif req.mode == "DATE":                                                # 상황 -> 데이트
+    elif req.mode == "DATE":  # 상황 기반 추천
         return recommend_date(gender_filter, req.limit)
-    elif req.mode == "REVIEW":                                              # 리뷰
+    elif req.mode == "REVIEW":  # 리뷰 기반 추천
         return recommend_review_based(req.user_id, gender_filter, req.limit)
 
     else:
-        # NEW_GENERAL → 적당한 트렌드 기반
+        # 기본 모드에서는 트렌드 관련 고정 키워드로 추천
         query = "트렌드 패션 신상 깔끔 인기 코디"
         products = fetch_products(gender_filter)
         return embedding_rank(query, products, 0.35, req.limit)
 
-# 날씨 기반 실시간 상품 추천 API
+# 입력받은 기온·기상 상태 기반 상품 추천 API
 @app.get("/api/recommend/shopnow")
 def recommend_shopnow(
-    temp: float = 15,
+    temp: float = Query(default=15, ge=-100, le=70),
     weather: str = "Clear",
     gender: str = "M",
-    limit: int = 10
+    limit: int = Query(default=10, ge=1, le=50)
 ):
     gender = gender.upper()
 

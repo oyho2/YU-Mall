@@ -19,6 +19,7 @@ export default function Order() {
   const navigate = useNavigate();
   const { user } = useContext(AuthContext);
 
+  // 전달된 상품 정보 확인
   if (!state?.product) {
     return (
       <p style={{ textAlign: "center", marginTop: "120px" }}>
@@ -29,6 +30,7 @@ export default function Order() {
 
   const product = state.product;
 
+  // 주문 정보 및 배송 요청사항 상태 관리
   const [qty, setQty] = useState(1);
   const [address, setAddress] = useState("");
   const [payment, setPayment] = useState("카드");
@@ -37,19 +39,23 @@ export default function Order() {
   );
   const [customRequest, setCustomRequest] = useState("");
 
+  // 상품 수량에 따른 총 결제 금액 계산
   const price = Number(product.price) * qty;
 
+  // 주문 처리
   const handleOrder = async () => {
+    // 로그인 여부 및 배송지 확인
     if (!user) return alert("로그인 후 주문하세요!");
     if (!address.trim()) return alert("배송지를 입력하세요.");
 
+    // 최종 배송 요청사항 설정
     const finalRequest =
       selectedRequest === "직접 입력"
         ? customRequest.trim()
         : selectedRequest;
 
     try {
-      // DB
+      // 백엔드 주문 등록 API 요청
       await axios.post("http://localhost:5000/api/orders/new", {
         user_id: user.id,
         product_id: product.product_id,
@@ -60,6 +66,7 @@ export default function Order() {
         request_message: finalRequest || null,
       });
 
+      // 주문 완료 후 마이페이지 이동
       alert("주문이 완료되었습니다!");
       navigate("/mypage");
     } catch (err) {
@@ -78,14 +85,14 @@ export default function Order() {
           <img src={getImageForProduct(product)} alt={product.name} />
         </div>
 
-        {/* 상품 / 주문 정보 */}
+        {/* 상품 및 주문 정보 */}
         <div className="order-info">
           <p className="order-name">{product.name}</p>
           <p className="order-price">
             {Number(product.price).toLocaleString()}원
           </p>
 
-          {/* 수량 조절 */}
+          {/* 주문 수량 조절 */}
           <div className="order-qty-box">
             <button onClick={() => setQty((q) => Math.max(1, q - 1))}>
               -
@@ -94,7 +101,7 @@ export default function Order() {
             <button onClick={() => setQty((q) => q + 1)}>+</button>
           </div>
 
-          {/* 배송지 */}
+          {/* 배송지 입력 */}
           <div className="order-section">
             <label>배송지</label>
             <input
@@ -105,7 +112,7 @@ export default function Order() {
             />
           </div>
 
-          {/* 결제 방식 */}
+          {/* 결제 방식 선택 */}
           <div className="order-section">
             <label>결제 방식</label>
             <select
@@ -119,7 +126,7 @@ export default function Order() {
             </select>
           </div>
 
-          {/* 배송 요청사항 */}
+          {/* 배송 요청사항 선택 */}
           <div className="order-section">
             <label>배송 요청사항</label>
             <select
@@ -139,6 +146,7 @@ export default function Order() {
               ))}
             </select>
 
+            {/* 배송 요청사항 직접 입력 */}
             {selectedRequest === "직접 입력" && (
               <input
                 type="text"
@@ -155,6 +163,7 @@ export default function Order() {
             <strong>{price.toLocaleString()}원</strong>
           </p>
 
+          {/* 주문 요청 버튼 */}
           <button className="order-btn" onClick={handleOrder}>
             결제하기
           </button>

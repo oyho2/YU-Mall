@@ -1,4 +1,4 @@
-/* 기본 설정 */
+/* ===== 01. 기본 설정 ===== */
 * {
   margin: 0;
   padding: 0;
@@ -13,7 +13,7 @@ body {
   overflow-x: hidden;
 }
 
-/* 앱 컨테이너 */
+/* ===== 02. 앱 레이아웃 ===== */
 .app-container {
   width: 100vw;
   min-height: 100vh;
@@ -23,7 +23,7 @@ body {
   cursor: pointer;
 }
 
-/* (0) 랜딩 화면 -> 가장 먼저 화면에 뜨는 창 */
+/* ===== 03. 랜딩 화면 ===== */
 .landing {
   position: fixed;
   top: 0;
@@ -38,21 +38,21 @@ body {
   transition: opacity 1s ease, transform 1s ease;
 }
 
-/* YU STUDIO 부분 */
+/* 랜딩 제목 */
 .landing h1 {
   font-size: 3.5rem;
   letter-spacing: 3px;
   font-weight: 600;
 }
 
-/* 대학생을 위한 트렌디 쇼핑몰 */
+/* 랜딩 소개 문구 */
 .landing p {
   margin-top: 15px;
   font-size: 1.5rem;
   color: #666;
 }
 
-/* 클릭 시 화면 변화 */
+/* 랜딩 화면 숨김 */
 .landing.fade-out {
   opacity: 0;
   transform: scale(1);
@@ -60,7 +60,7 @@ body {
   display: none !important;
 }
 
-/* (1) 메인 화면 */
+/* ===== 04. 메인 화면 ===== */
 .main {
   opacity: 0;
   transform: translateY(40px);
@@ -87,14 +87,13 @@ header {
   height: 70px;
 }
 
-
-/* 메인 화면 YU Mall */
+/* 헤더 로고 */
 header h2 {
   font-size: 1.8rem;
   font-weight: 700;
 }
 
-/* 우측 상단 네비게이션 */
+/* 내비게이션 메뉴 */
 header nav {
   display: flex;
   gap: 2.7vw;
@@ -108,7 +107,7 @@ header nav a {
   transition: color 0.3s;
 }
 
-/* 네비게이션 선택 시 */
+/* 내비게이션 호버 효과 */
 header nav a:hover {
   color: #999;
 }
@@ -168,7 +167,7 @@ header nav a:hover {
   box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
 }
 
-/* 푸터 -> 2025 YU Mall */
+/* 푸터 */
 footer {
   text-align: center;
   padding: 30px 0;
@@ -201,7 +200,7 @@ footer {
   color: black;
 }
 
-/* (2) Shop now  */
+/* ===== 05. SHOP 상품 목록 ===== */
 .shop-page-container {
   max-width: 1300px;
   margin: 120px auto 80px;
@@ -232,7 +231,7 @@ footer {
   gap: 35px;
 }
 
-/* 좌측 필터 패널  */
+/* 좌측 필터 패널 */
 .shop-filter-panel {
   width: 220px;
   padding: 20px 18px;
@@ -310,6 +309,7 @@ footer {
 
 /* 필터 초기화 버튼 */
 .filter-reset-btn {
+  margin-top: 20px;
   width: 100%;
   padding: 8px 12px;
   background: #ef4444;
@@ -325,12 +325,12 @@ footer {
   background: #dc2626;
 }
 
-/* --- 우측 메인 영역 --- */
+/* 우측 상품 목록 영역 */
 .shop-main {
   flex: 1;
 }
 
-/* 검색바 */
+/* 상품 검색 */
 .shop-search-bar {
   margin-bottom: 20px;
 }
@@ -369,7 +369,7 @@ footer {
   gap: 26px;
 }
 
-/* 카드 */
+/* 상품 카드 */
 .shop-card {
   background: white;
   border: 1px solid #e5e7eb;
@@ -415,12 +415,6 @@ footer {
   font-weight: 600;
   color: #1f2937;
   margin-bottom: 10px;
-}
-
-.shop-card-price {
-  font-size: 16px;
-  font-weight: 700;
-  color: #111827;
 }
 
 .shop-card-btn {
@@ -487,15 +481,12 @@ footer {
   color: #6b7280;
 }
 
-/* 카드 하단 전체 */
+/* 상품 카드 하단 */
 .shop-card-bottom {
   display: flex;
   flex-direction: column;
-  /* 세로 정렬 */
   align-items: flex-start;
-  /* 왼쪽 정렬 */
   gap: 8px;
-  /* 가격과 버튼 사이 간격 */
   margin-top: 12px;
 }
 
@@ -504,6 +495,7 @@ footer {
   font-size: 18px;
   font-weight: 700;
   white-space: nowrap;
+  color: #111827;
 }
 
 /* 버튼 그룹 */
@@ -515,7 +507,7 @@ footer {
 /* 개별 버튼 */
 .shop-card-buttons button {
   width: 80px;
-  /* 넉넉하게 */
+
   height: 36px;
   border-radius: 8px;
   border: none;
@@ -533,9 +525,7 @@ footer {
   background: #f43f5e;
 }
 
-/* 구현 x */
-
-/* AI 추천 섹션  */
+/* ===== 06. AI 추천 섹션 ===== */
 .ai-recommend-container {
   margin: 40px 0 45px;
   padding: 20px 24px;
@@ -597,14 +587,13 @@ footer {
   color: #111827;
 }
 
-
-/* (3) NEW  CSS */
+/* ===== 07. NEW AI 추천 ===== */
 .new-container {
   max-width: 1200px;
   margin: 120px auto 80px;
 }
 
-/* 검색 */
+/* 상품 검색 */
 .new-search-box {
   display: flex;
   gap: 12px;
@@ -638,32 +627,12 @@ footer {
   font-weight: 600;
 }
 
-/* 상품 4개 */
-.new-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 22px;
-}
-
-.new-card {
-  border: 1px solid #eee;
-  border-radius: 14px;
-  padding: 14px;
-  text-align: center;
-  transition: 0.2s;
-}
-
 .new-card img {
   width: 100%;
   border-radius: 12px;
 }
 
-.new-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.05);
-}
-
-/* 이름 & 가격 */
+/* 상품명 및 가격 */
 .new-name {
   margin-top: 10px;
   font-size: 15px;
@@ -686,7 +655,7 @@ footer {
   cursor: pointer;
 }
 
-/* [NEW] 가로 스크롤 (Carousel) 완벽 구현 */
+/* 가로 스크롤 캐러셀 */
 
 .new-grid {
   display: flex;
@@ -699,22 +668,19 @@ footer {
   padding: 10px 4px 25px 4px;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+  grid-template-columns: repeat(4, 1fr);
 }
 
 .new-grid::-webkit-scrollbar {
   display: none;
 }
 
-.new-grid {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-
 /* 카드 디자인 (4개씩 보기) */
 .new-card {
   flex: 0 0 auto;
   width: calc((100% / 4) - 18px);
-  /* 4개씩 균등 분할 */
   min-width: 240px;
   background: white;
   border: 1px solid #eee;
@@ -723,9 +689,11 @@ footer {
   transition: transform 0.2s, box-shadow 0.2s;
   cursor: pointer;
   scroll-snap-align: start;
+  padding: 14px;
+  text-align: center;
 }
 
-/* 모바일 대응 */
+/* 모바일 반응형 */
 @media (max-width: 768px) {
   .new-card {
     width: calc(100% / 2 - 18px);
@@ -748,7 +716,7 @@ footer {
   margin-bottom: 16px;
 }
 
-/* 스크롤 버튼 스타일 양쪽 */
+/* 좌우 스크롤 버튼 */
 
 .scroll-wrapper {
   position: relative;
@@ -787,7 +755,7 @@ footer {
   left: -20px;
 }
 
-/* 오른쪽 버튼 (부활) */
+/* 오른쪽 버튼 */
 .scroll-btn.right {
   right: -20px;
 }
@@ -799,7 +767,7 @@ footer {
   }
 }
 
-/* (4) ~ (5) men / women */
+/* ===== 08. MEN / WOMEN 상품 목록 ===== */
 .gender-page {
   max-width: 1100px;
   margin: 110px auto;
@@ -896,7 +864,7 @@ footer {
   font-weight: 700;
 }
 
-/* (6) Chat 관련 통합 스타일 (AI + USER + 선택화면) */
+/* ===== 09. 채팅 ===== */
 /* 채팅 박스 */
 .chat-container {
   width: 80%;
@@ -1029,7 +997,7 @@ footer {
   background-color: #4338ca;
 }
 
-/* 유저들과 채팅하기 -> 닉네임 입력 */
+/* 사용자 채팅 닉네임 입력 */
 .join-container {
   text-align: center;
   margin-top: 120px;
@@ -1060,7 +1028,7 @@ footer {
   background-color: #4338ca;
 }
 
-/* (7) 로그인 페이지 */
+/* ===== 10. 로그인 ===== */
 .login-page {
   display: flex;
   justify-content: center;
@@ -1079,14 +1047,14 @@ footer {
   text-align: center;
 }
 
-/* 로그인 박스 글자 */
+/* 로그인 제목 */
 .login-box h2 {
   margin-bottom: 25px;
   font-size: 26px;
   font-weight: 700;
 }
 
-/* 로그인 아이디 / 비밀번호 입력 창  */
+/* 로그인 입력 필드 */
 .login-box input {
   width: 100%;
   padding: 14px;
@@ -1096,7 +1064,7 @@ footer {
   font-size: 15px;
 }
 
-/* 로그인 버튼 클릭 */
+/* 로그인 버튼 */
 .login-btn {
   width: 100%;
   padding: 14px;
@@ -1114,7 +1082,7 @@ footer {
   background-color: #222;
 }
 
-/* 회원가입 창 */
+/* 회원가입 링크 */
 .register-link {
   margin-top: 20px;
   text-align: center;
@@ -1137,7 +1105,7 @@ footer {
   text-decoration: underline;
 }
 
-/*회원가입 클릭 시*/
+/* ===== 11. 회원가입 ===== */
 
 /* 전체 화면 중앙 정렬 */
 .register-page {
@@ -1166,7 +1134,7 @@ footer {
   color: #333;
 }
 
-/* 인풋 */
+/* 입력 필드 */
 .register-card input,
 .register-card select {
   width: 100%;
@@ -1204,14 +1172,14 @@ footer {
   transform: translateY(-2px);
 }
 
-/* 에러 텍스트 */
+/* 오류 메시지 */
 .error-text {
   margin-top: 12px;
   color: #e53935;
   font-size: 14px;
 }
 
-/* 마이페이지 전체 컨테이너 */
+/* ===== 12. 마이페이지 ===== */
 .mypage-container {
   max-width: 900px;
   margin: 100px auto;
@@ -1369,12 +1337,12 @@ footer {
   cursor: pointer;
 }
 
-/* 마이페이지  추가 */
+/* 마이페이지 상세 스타일 */
 
-/* 1. 대시보드 (상단 카드) -> ~님 */
+/* 회원 대시보드 */
 .mypage-dashboard {
   background-color: #111827;
-  /* 다크 모드 느낌의 고급짐 */
+
   color: white;
   padding: 30px;
   border-radius: 16px;
@@ -1395,7 +1363,7 @@ footer {
   width: 60px;
   height: 60px;
   background-color: #3b82f6;
-  /* 포인트 블루 */
+
   border-radius: 50%;
   display: flex;
   justify-content: center;
@@ -1441,8 +1409,7 @@ footer {
   color: white;
 }
 
-
-/* 2. 장바구니 리스트 스타일 (테이블 -> 리스트) */
+/* 장바구니 목록 */
 .cart-list {
   display: flex;
   flex-direction: column;
@@ -1550,8 +1517,7 @@ footer {
   background-color: #000;
 }
 
-
-/* 3. 찜한 상품 (그리드 스타일) */
+/* 찜한 상품 그리드 */
 .wish-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -1627,7 +1593,7 @@ footer {
   display: inline-block;
 }
 
-/* 뱃지 */
+/* 배지 */
 .status-badge {
   background-color: #dbeafe;
   color: #1e40af;
@@ -1637,7 +1603,7 @@ footer {
   font-weight: 600;
 }
 
-/* 폼 스타일 보강 */
+/* 회원 정보 입력 폼 */
 .form-group {
   margin-bottom: 15px;
 }
@@ -1666,9 +1632,8 @@ footer {
   cursor: pointer;
 }
 
-/* 4. 주문 내역 */
-/* 주문 내역 테이블 */
-/* 주문 내역 리스트 전체 */
+/* 주문 내역 */
+
 .order-list {
   display: flex;
   flex-direction: column;
@@ -1725,7 +1690,7 @@ footer {
   margin-bottom: 2px;
 }
 
-/* 정보 라인 */
+/* 주문 정보 */
 .order-info-row {
   display: flex;
   justify-content: space-between;
@@ -1741,7 +1706,7 @@ footer {
   color: #111827;
 }
 
-/* 모바일 */
+/* 모바일 반응형 */
 @media (max-width: 480px) {
   .order-card {
     padding: 12px;
@@ -1766,8 +1731,7 @@ footer {
   }
 }
 
-
-/* (8) Detail css*/
+/* ===== 13. 상품 상세 ===== */
 .detail-container {
   max-width: 1100px;
   margin: 120px auto;
@@ -1844,7 +1808,7 @@ footer {
   cursor: pointer;
 }
 
-/* 버튼 3개 색상 */
+/* 장바구니, 찜 및 구매 버튼 */
 .btn-cart {
   background: #2563eb;
   color: white;
@@ -1864,47 +1828,7 @@ footer {
   background: #000;
 }
 
-/* 리뷰 */
-.detail-review-section {
-  border-top: 1px solid #eee;
-  padding-top: 30px;
-}
-
-.review-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  margin-top: 15px;
-}
-
-.review-item {
-  border-bottom: 1px solid #eee;
-  padding: 15px 0;
-}
-
-.review-header {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-.review-body {
-  font-size: 14px;
-  color: #444;
-  margin-bottom: 6px;
-}
-
-.review-date {
-  color: #aaa;
-  font-size: 12px;
-}
-
-.review-empty {
-  color: #999;
-  margin-top: 10px;
-}
-
-/* order */
+/* ===== 14. 주문 ===== */
 .order-container {
   max-width: 900px;
   margin: 120px auto 80px;
@@ -2072,10 +1996,10 @@ footer {
   }
 }
 
-/* 리뷰 css */
-/* ----------------------------- */
+/* ===== 15. 리뷰 작성 및 목록 ===== */
+
 /* 리뷰 전체 영역 */
-/* ----------------------------- */
+
 .detail-review-section {
   width: 100%;
   margin-top: 40px;
@@ -2094,11 +2018,11 @@ footer {
   color: #777;
   font-size: 14px;
   padding: 10px 0;
+  margin-top: 10px;
 }
 
-/* ----------------------------- */
 /* 리뷰 리스트 */
-/* ----------------------------- */
+
 .review-list {
   list-style: none;
   padding: 0;
@@ -2134,9 +2058,8 @@ footer {
   color: #888;
 }
 
-/* ----------------------------- */
 /* 리뷰 작성 박스 */
-/* ----------------------------- */
+
 .review-write-box {
   margin-top: 30px;
   padding: 20px;
@@ -2163,7 +2086,7 @@ footer {
   cursor: pointer;
 }
 
-/* 텍스트 박스 */
+/* 리뷰 입력 필드 */
 .review-textarea {
   width: 100%;
   height: 120px;

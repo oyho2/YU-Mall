@@ -27,11 +27,12 @@ export default function Login() {
       });
 
       // 로그인 성공 시
-      if (res.data.success) {
-        login(res.data.user);  // 전역 로그인 상태 저장 → context에 저장됨
+      if (res.data.success && res.data.token) {
+        login(res.data.user, res.data.token);
         alert("로그인 성공!");
-        navigate("/mypage");  // 마이페이지로 이동
-      } 
+        navigate("/mypage");
+      }
+      
       // 로그인 실패 시
       else {
         alert(res.data.message || "아이디 또는 비밀번호가 올바르지 않습니다.");

@@ -9,21 +9,25 @@ export default function ChatAI() {
 
   const chatEndRef = useRef(null);
 
+  // 사용자 메시지 전송 및 AI 응답 처리
   const sendMessage = async (e) => {
     e.preventDefault();
     if (!input.trim()) return;
 
+    // 사용자 메시지 추가 및 입력창 초기화
     const userMsg = { sender: "user", text: input };
     setMessages((prev) => [...prev, userMsg]);
     const sendText = input;
     setInput("");
 
     try {
+      // 백엔드 채팅 API 요청
       const res = await axios.post("http://localhost:5000/api/chat", {
         message: sendText,
         user_id: user?.id || null, // 유저 ID 함께 전송
       });
 
+      // AI 응답 메시지 추가
       const aiMsg = { sender: "ai", text: res.data.reply };
       setMessages((prev) => [...prev, aiMsg]);
     } catch (err) {
@@ -35,6 +39,7 @@ export default function ChatAI() {
     }
   };
 
+  // 메시지 갱신 시 채팅창 하단으로 자동 스크롤
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
@@ -43,6 +48,7 @@ export default function ChatAI() {
     <div className="chat-container">
       <div className="chat-header">StyleBot YU</div>
 
+      {/* 사용자 및 AI 메시지 출력 영역 */}
       <div className="chat-body">
         {messages.map((msg, idx) => (
           <div
@@ -57,6 +63,7 @@ export default function ChatAI() {
         <div ref={chatEndRef} />
       </div>
 
+      {/* 메시지 입력 및 전송 영역 */}
       <form className="chat-form" onSubmit={sendMessage}>
         <input
           type="text"

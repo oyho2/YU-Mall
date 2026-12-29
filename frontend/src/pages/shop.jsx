@@ -1,6 +1,7 @@
 // React 훅(Hooks)
 import { useEffect, useState, useMemo, useContext } from "react";
 import axios from "axios";
+import api from "../api/client.js";
 import "../App.css";
 
 // 로그인 정보 Context
@@ -15,6 +16,7 @@ import { useNavigate } from "react-router-dom";
 // 진행 중인 Shop API 요청 관리
 const pendingShopRequests = new Map();
 
+// 동일한 API 요청이 진행 중이면 기존 요청 재사용
 function fetchShopOnce(key, url, params = {}) {
   if (pendingShopRequests.has(key)) {
     return pendingShopRequests.get(key);
@@ -133,8 +135,8 @@ export default function Shop() {
       return;
     }
 
-    axios
-      .get(`http://localhost:5000/api/wishlist/list?user_id=${user.id}`)
+    api
+      .get("/api/wishlist/list")
       .then((res) => {
         const ids = new Set(res.data.map((item) => item.product_id));
         setWishlistIds(ids);
@@ -147,8 +149,7 @@ export default function Shop() {
     if (!user) return alert("로그인이 필요합니다!");
 
     try {
-      await axios.post("http://localhost:5000/api/cart/add", {
-        user_id: user.id,
+      await api.post("/api/cart/add", {
         product_id: pid,
         quantity: 1,
       });
@@ -165,18 +166,17 @@ export default function Shop() {
 
     try {
       if (wishlistIds.has(pid)) {
-        await axios.delete("http://localhost:5000/api/wishlist/remove", {
-          data: { user_id: user.id, product_id: pid },
+        await api.delete("/api/wishlist/remove", {
+          data: { product_id: pid },
         });
 
         const next = new Set(wishlistIds);
         next.delete(pid);
         setWishlistIds(next);
       } else {
-        await axios.post("http://localhost:5000/api/wishlist/add", {
-          user_id: user.id,
-          product_id: pid,
-        });
+        await api.post("/api/wishlist/add", {
+        product_id: pid,
+      });
 
         const next = new Set(wishlistIds);
         next.add(pid);
@@ -255,12 +255,14 @@ export default function Shop() {
   const startIdx = (currentPage - 1) * ITEMS_PER_PAGE;
   const pageItems = filteredProducts.slice(startIdx, startIdx + ITEMS_PER_PAGE);
 
+  // 페이지 이동 및 스크롤 위치 초기화
   const changePage = (p) => {
     if (p < 1 || p > totalPages) return;
     setCurrentPage(p);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // 검색어 및 상품 필터 초기화
   const resetFilters = () => {
     setSelectedCategory("all");
     setSelectedGender("all");

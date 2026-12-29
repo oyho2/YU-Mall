@@ -1,6 +1,7 @@
 import { useEffect, useState, useContext } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
+import api from "../api/client.js";
 import "../App.css";
 import { AuthContext } from "../context/AuthContext.jsx";
 import { getImageForProduct } from "../utils/imageLoader";
@@ -47,7 +48,7 @@ export default function Detail() {
     if (!user) return alert("로그인 후 이용해주세요!");
 
     try {
-      await axios.post("http://localhost:5000/api/cart/add", {
+      await api.post("/api/cart/add", {
         user_id: user.id,
         product_id: product.product_id,
         quantity: 1,
@@ -64,7 +65,7 @@ export default function Detail() {
     if (!user) return alert("로그인 후 이용해주세요!");
 
     try {
-      await axios.post("http://localhost:5000/api/wishlist/add", {
+      await api.post("/api/wishlist/add", {
         user_id: user.id,
         product_id: product.product_id,
       });
@@ -87,7 +88,7 @@ export default function Detail() {
 
     try {
       // 1) 리뷰 등록
-      const res = await axios.post("http://localhost:5000/api/reviews/add", {
+      const res = await api.post("/api/reviews/add", {
         user_id: user.id,
         product_id: product.product_id,
         rating: newRating,

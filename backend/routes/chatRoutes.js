@@ -1,15 +1,21 @@
+// AI 패션 챗봇 API 라우터
+// GPT를 활용하여 사용자 의도를 분석하고 FastAPI 추천 엔진 및 날씨 API와 연동
+// 추천 결과를 자연어로 변환하여 클라이언트에 반환
+
 import express from "express";
 import axios from "axios";
 import dotenv from "dotenv";
+import authMiddleware from "../middleware/authMiddleware.js";
+
 dotenv.config();
 
 const router = express.Router();
 
-// FastAPI 서버 주소
+// 환경변수를 기반으로 FastAPI 서버 주소 설정
 const FASTAPI_URL =
   process.env.FASTAPI_URL || "http://127.0.0.1:8000";
 
-// 공통 AI 상품 추천 호출
+// FastAPI 상품 추천 API 호출
 async function callNewAIRecommend(
   user_id,
   mode = "NEW_GENERAL",
@@ -21,30 +27,46 @@ async function callNewAIRecommend(
       user_id: Number(user_id ?? 0),
       mode,
       limit,
+    },
+    {
+      timeout: 45000 // 추천 API 응답 시간 제한 (45초)
     }
   );
 
   return res.data;
 }
 
-// 리뷰 기반 추천 호출
+// 리뷰 기반 상품 추천 API 호출
 async function callReviewRecommend(user_id, limit = 10) {
   return callNewAIRecommend(user_id, "REVIEW", limit);
 }
 
-//  Chat AI 처리 메인 엔드포인트 
-router.post("/", async (req, res) => {
-  try {
-    const { message, user_id } = req.body;
+// FastAPI를 통한 실시간 날씨 정보 조회
+async function callCurrentWeather() {
+  const res = await axios.get(
+    `${FASTAPI_URL}/api/weather/current`,
+    { timeout: 8000 }
+  );
 
-    // 입력 메시지 검증
+  return res.data;
+}
+
+// 인증된 회원의 AI 챗봇 메인 API
+router.post("/", authMiddleware, async (req, res) => {
+  try {
+    const { message } = req.body;
+
+    // JWT 인증을 통해 검증된 회원 ID 추출
+    const user_id = req.user.user_id;
+
+    // 입력 메시지의 자료형 및 빈 문자열 검증
     if (typeof message !== "string" || !message.trim()) {
       return res.status(400).json({
         error: "메시지를 입력해주세요."
       });
     }
 
-    // 단순 인사 처리
+    // 단순 인사는 GPT 호출 없이 직접 응답하여 API 사용량 절감
     const greetingPattern =
       /^(안녕(?:하세요|하십니까)?|반가워요|반갑습니다|하이|hello|hi)[.!?~\s]*$/i;
 
@@ -54,8 +76,7 @@ router.post("/", async (req, res) => {
       });
     }
 
-    /* 1) GPT에 보내는 시스템 규칙 (액션 JSON 또는 자연어 응답) */
-    // 허용된 추천 모드
+    // 추천 엔진에서 지원하는 추천 모드 정의
     const modes = [
       "NEW_GENERAL",
       "USER_BASED",
@@ -65,7 +86,7 @@ router.post("/", async (req, res) => {
       "REVIEW"
     ];
 
-    // GPT 사용자 의도 분석
+    // 사용자 의도 분석을 위한 GPT 시스템 프롬프트
     const systemPrompt = `
 너는 YU 패션 Mall의 패션 도우미 StyleBot YU이다.
 
@@ -78,6 +99,18 @@ reply에 자연스러운 답변을 작성하고 mode는 NONE으로 설정한다.
 RECOMMEND:
 상품이나 코디 추천 요청.
 reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
+
+WEATHER:
+현재 기온, 현재 날씨, 비 또는 눈이 오는지 묻는 요청.
+reply는 빈 문자열로 설정하고 mode는 NONE으로 설정한다.
+실제 날씨 정보는 서버에서 조회하므로 임의로 생성하지 않는다.
+
+현재 날씨에 맞는 상품이나 코디 추천 요청은
+WEATHER가 아닌 RECOMMEND의 WEATHER_ONLY로 처리한다.
+
+미래 날씨 예보 또는 다른 지역의 날씨 요청은
+REPLY로 처리하고 조회할 수 없음을 안내한다.
+현재 날씨 조회는 쇼핑몰에 설정된 지역을 기준으로 한다.
 
 추천 모드:
 - NEW_GENERAL: 일반 상품 추천
@@ -92,6 +125,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
 "추천좀요", "추천해줘" 등의 표현도 추천 요청이다.
 `;
 
+    // 1. GPT 호출을 통한 사용자 의도 및 추천 모드 분석
     const first = await axios.post(
       "https://api.openai.com/v1/chat/completions",
       {
@@ -101,7 +135,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
           { role: "user", content: message }
         ],
 
-        // GPT 응답 형식 고정
+        // JSON Schema를 사용하여 GPT 응답 구조 및 허용 값 제한
         response_format: {
           type: "json_schema",
           json_schema: {
@@ -112,7 +146,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
               properties: {
                 action: {
                   type: "string",
-                  enum: ["REPLY", "RECOMMEND"]
+                  enum: ["REPLY", "RECOMMEND", "WEATHER"]
                 },
                 reply: {
                   type: "string"
@@ -128,16 +162,18 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
           }
         },
 
+        // 낮은 temperature를 적용하여 의도 분석의 일관성 확보
         temperature: 0.2
       },
       {
         headers: {
           Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
-        }
+        },
+        timeout: 15000 // 사용자 의도 분석 응답 시간 제한 (15초)
       }
     );
 
-    // GPT 응답 확인
+    // GPT 응답 거부 및 응답 데이터 존재 여부 확인
     const output = first.data.choices[0].message;
 
     if (output.refusal || !output.content) {
@@ -146,21 +182,50 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
       });
     }
 
+    // JSON 문자열을 객체로 변환하여 응답 유형 확인
     const decision = JSON.parse(output.content);
 
-    // 일반 대화 처리
+    // 2. 사용자 의도에 따른 응답 분기
+
+    // 실시간 날씨 조회 요청 처리
+    if (decision.action === "WEATHER") {
+      try {
+        const weather = await callCurrentWeather();
+
+        // 날씨 API 응답의 기온 및 날씨 설명 검증
+        if (
+          !Number.isFinite(weather?.temp) ||
+          typeof weather?.description !== "string"
+        ) {
+          throw new Error("잘못된 날씨 데이터");
+        }
+
+        // 실제 조회된 날씨 정보를 자연어로 반환
+        return res.json({
+          reply: `현재 설정 지역의 기온은 ${Math.round(weather.temp)}°C이며, 날씨는 ${weather.description}입니다.`
+        });
+      } catch (err) {
+        console.error("[StyleBot] 날씨 조회 실패:", err.message);
+
+        return res.json({
+          reply: "현재 날씨 정보를 불러올 수 없습니다. 잠시 후 다시 시도해 주세요."
+        });
+      }
+    }
+
+    // 일반 대화는 GPT 응답을 직접 반환
     if (decision.action === "REPLY") {
       return res.json({ reply: decision.reply });
     }
 
-    // 추천 모드 검증
+    // 추천 엔진에서 지원하는 모드인지 검증
     if (!modes.includes(decision.mode)) {
       return res.json({
         reply: "어떤 상황에 맞는 옷을 찾으시나요?"
       });
     }
 
-    // 기존 추천 엔진 연결
+    // 추천 엔진 호출에 필요한 액션 및 파라미터 구성
     const actionObj = {
       action: "NEW_AI",
       params: {
@@ -171,12 +236,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
 
     console.log("[StyleBot] 추천 모드:", decision.mode);
 
-    //  JSON이 아니면 자연어 답변 그대로 반환 
-    if (!actionObj || !actionObj.action) {
-      return res.json({ reply: firstContent });
-    }
-
-    // 3) 추천 요청 실행 
+    // 3. 추천 모드에 따른 FastAPI 추천 엔진 호출
     const action = actionObj.action;
     const params = actionObj.params || {};
     let result = null;
@@ -191,7 +251,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
       result = await callReviewRecommend(user_id, params.limit || 10);
     }
 
-    // 추천 결과 최소 정보만 추출 
+    // GPT에 전달할 상품명, 가격, 태그만 추출하여 입력 데이터 축소
     const cleaned = Array.isArray(result)
       ? result.map((item) => ({
         name: item.name,
@@ -200,7 +260,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
       }))
       : result;
 
-    //  4) 두 번째 GPT 호출 → 자연스러운 추천 설명 생성
+    // 추천 상품 설명 생성을 위한 GPT 시스템 프롬프트
     const secondSystem = `
 너는 YU  패션 Mall 추천 AI "Style YU Bot"이다.
 간단한 말투, 숫자 순서, - 목록만 사용, 이미지 언급 금지
@@ -210,6 +270,7 @@ reply는 빈 문자열로 설정하고 가장 적합한 mode를 선택한다.
 천 단위 쉼표와 원 단위를 반드시 유지한다.
 `;
 
+    // 4. GPT 재호출을 통한 자연어 추천 설명 생성
     const second = await axios.post(
       "https://api.openai.com/v1/chat/completions",
       {
@@ -227,16 +288,20 @@ ${JSON.stringify(cleaned, null, 2)}
 `,
           },
         ],
+
+        // 의도 분석보다 높은 temperature를 적용하여 다양한 추천 표현 생성
         temperature: 0.8,
       },
       {
-        headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}` },
+        headers: {
+          Authorization: `Bearer ${process.env.OPENAI_API_KEY}`
+        },
+        timeout: 15000 // 추천 설명 생성 응답 시간 제한 (15초)
       }
     );
 
-    //  최종 답변 반환 
+    // 최종 추천 설명을 클라이언트에 반환
     return res.json({ reply: second.data.choices[0].message.content });
-
   } catch (err) {
     return res.status(500).json({ error: "AI 응답 실패" });
   }
